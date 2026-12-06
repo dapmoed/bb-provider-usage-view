@@ -7,6 +7,8 @@ A local BB plugin based on the built-in Provider Usage plugin. It keeps provider
 
 For cost-based windows, remaining mode shows the unused amount (`limit - used`) and progress reflects the remaining percentage. Warning colors continue to follow the underlying consumed percentage.
 
+Kimi Code is included through the installed `kimi-code` provider plugin. Its provider bridge collects the 5-hour, weekly (legacy plans), and monthly windows reported by Kimi; credentials stay inside the provider bridge.
+
 ## Install locally
 
 From this directory, run `bb plugin install . --yes`. The plugin has a separate id, `provider-usage-remaining`, so it can run alongside BB's built-in Provider Usage. Its mode is configured in Settings → Plugins → Provider usage (custom) → Configuration.

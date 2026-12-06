@@ -3,6 +3,7 @@ import {
   selectUsageResources,
 } from "./usage-normalization.js";
 import { defineRpcContract, type BbPluginApi } from "@get-bb/plugin-sdk";
+import { registerLocalUsageSources } from "./kimi-usage-source.js";
 import { z } from "zod/mini";
 import {
   usageSnapshotSchema,
@@ -134,7 +135,7 @@ function resourceProvider(
     ...normalizedProvider(
       metadata ?? {
         id: resource.providerId,
-        displayName: resource.providerId,
+        displayName: resource.label,
         logoUrl: null,
       },
       measurement?.usage,
@@ -156,6 +157,7 @@ function resourceProvider(
 }
 
 export default function providerUsagePlugin(bb: BbPluginApi): void {
+  registerLocalUsageSources(bb);
   bb.settings.define({
     displayMode: {
       type: "select",
@@ -284,7 +286,8 @@ export default function providerUsagePlugin(bb: BbPluginApi): void {
               ? `source:${source.pluginId}`
               : resource.scope.hostId;
           return (
-            request.providerIds.includes(resource.providerId) &&
+            (request.providerIds.includes(resource.providerId) ||
+              request.providerIds.includes(`${source.pluginId}:${resource.id}`)) &&
             (request.machineIds === null ||
               request.machineIds.includes(machineId)) &&
             (resource.scope.kind === "shared" ||
