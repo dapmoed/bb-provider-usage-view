@@ -20,13 +20,21 @@ const weeklyWindow = {
   cost: null,
 } as const;
 
-test("missing quota windows do not turn into zero-percent usage", () => {
+test("missing quota values stay absent and observed credit balances survive normalization", () => {
   const snapshot = {
     accountKey: null,
     observedAt: null,
     usage: { status: "ok", accountEmail: null, plan: null, planLabel: null, windows: [] },
   } satisfies UsageMeasurement;
   assert.deepEqual(normalizeUsageMeasurement(snapshot), snapshot);
+
+  for (const remainingCredits of [0, 1234.56]) {
+    const withCredits = {
+      ...snapshot,
+      usage: { ...snapshot.usage, remainingCredits },
+    } satisfies UsageMeasurement;
+    assert.deepEqual(normalizeUsageMeasurement(withCredits), withCredits);
+  }
 });
 
 test("reported windows keep their values and distinguish model and custom labels", () => {
