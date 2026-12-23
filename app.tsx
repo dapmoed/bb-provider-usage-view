@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import {
+  formatCredits,
   displayUsagePercent,
   formatUsageReset,
   formatUsageValue,
@@ -411,6 +412,12 @@ function AccountUsage({
           <UsageWindow key={window.label} window={window} />
         ))
       ) : null}
+      {usage?.status === "ok" && usage.remainingCredits !== undefined && (
+        <div className="col-span-full flex h-5 items-center justify-between text-2xs">
+          <span className="text-subtle-foreground">Credits</span>
+          <span className="tabular-nums">{formatCredits(usage.remainingCredits)}</span>
+        </div>
+      )}
     </section>
   );
 }

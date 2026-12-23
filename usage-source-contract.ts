@@ -43,6 +43,7 @@ const usageSchema = z.discriminatedUnion("status", [
   z.object({
     status: z.literal("ok"),
     ...accountFields,
+    remainingCredits: z.number().nonnegative().optional(),
     windows: z.array(usageWindowSchema),
   }),
   z.object({ status: z.literal("not_installed"), ...accountFields }),

@@ -72,3 +72,10 @@ export function formatUsageValue(
   const state = mode === "remaining" ? "remaining" : "used";
   return `${formatUsdCents(value, true)} ${state} of ${formatUsdCents(limit, false)}`;
 }
+
+export function formatCredits(remaining: number): string {
+  return remaining.toLocaleString("ru-RU", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}

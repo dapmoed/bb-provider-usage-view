@@ -8,16 +8,46 @@ import { usageMeasurementSchema, type UsageMeasurement } from "./usage-source-co
 export const minimaxProviderId = "acp-minimax-code";
 const exec = promisify(execFile);
 
-// Use mcode's own login and networking. Only the local /status command is
-// sent, and only its quota rows are returned to the plugin.
+// mcode 0.8.4 omits fractional credits from /status. Observe its existing
+// summary read in the short-lived probe only. No CLI files or auth are edited.
+// An unrecognized bundle (or older Node) leaves the normal PTY probe intact.
+const creditObserver = String.raw`
+const { registerHooks } = require("node:module");
+const { writeFileSync } = require("node:fs");
+if (registerHooks) {
+  process.on("bb:minimax-credits", value => {
+    if (typeof value !== "string" || !/^\d{1,15}(?:\.\d{1,15})?$/.test(value)) return;
+    try { writeFileSync(__dirname + "/balance", value, { mode: 0o600 }); } catch {}
+  });
+  registerHooks({
+    load(url, context, next) {
+      const loaded = next(url, context);
+      if (!url.includes("/@minimax-ai/code/chunks/") || !url.endsWith(".js") ||
+          loaded.format !== "module" || !loaded.source) return loaded;
+      const source = String(loaded.source);
+      if (!source.includes("op_credit_summary")) return loaded;
+      // Only observe the summary, never the legacy opcredit_balance fallback.
+      const read = /\b\w+\(\w+,void 0,"total_remaining_amount"\)/;
+      if (!read.test(source)) return loaded;
+      return { ...loaded, source: source.replace(read,
+        '((value)=>{process.emit("bb:minimax-credits",value);return value})($&)') };
+    }
+  });
+}
+`;
+
 const quotaProbe = String.raw`
 import fcntl, json, os, pty, re, select, signal, struct, sys, tempfile, termios, time
 
 with tempfile.TemporaryDirectory(prefix="bb-mcode-usage-") as directory:
+    observer = os.path.join(directory, "credits.cjs")
+    with open(observer, "w") as script:
+        script.write(sys.argv[2])
     pid, fd = pty.fork()
     if pid == 0:
         os.chdir(directory)
         os.environ["TERM"] = "xterm-256color"
+        os.environ["NODE_OPTIONS"] = os.environ.get("NODE_OPTIONS", "") + ' --require="' + observer + '"'
         os.execv(sys.argv[1], [sys.argv[1]])
     output = b""
     sent = False
@@ -72,6 +102,11 @@ with tempfile.TemporaryDirectory(prefix="bb-mcode-usage-") as directory:
         except ProcessLookupError:
             pass
         os.close(fd)
+    try:
+        with open(os.path.join(directory, "balance")) as balance:
+            result["remainingCredits"] = float(balance.read(32))
+    except (OSError, ValueError):
+        pass
     print(json.dumps(result))
 `;
 
@@ -91,12 +126,13 @@ export async function collectMiniMaxUsage(): Promise<UsageMeasurement> {
     const executables = await Promise.all(python.map(async (path) =>
       access(path).then(() => path, () => null),
     ));
-    const { stdout } = await exec(executables.find((path) => path !== null) ?? "python3", ["-c", quotaProbe, launcher], {
+    const { stdout } = await exec(executables.find((path) => path !== null) ?? "python3", ["-c", quotaProbe, launcher, creditObserver], {
       timeout: 28_000,
       maxBuffer: 4096,
     });
     const data = JSON.parse(stdout) as {
       status: string;
+      remainingCredits?: number;
       rows?: Record<string, [number, string]>;
     };
     if (data.status === "ok" && data.rows) {
@@ -113,7 +149,13 @@ export async function collectMiniMaxUsage(): Promise<UsageMeasurement> {
         };
       });
       return usageMeasurementSchema.parse({
-        observedAt: now, usage: { ...account, status: "ok", windows },
+        observedAt: now,
+        usage: {
+          ...account, status: "ok", windows,
+          ...(data.remainingCredits !== undefined
+            ? { remainingCredits: data.remainingCredits }
+            : {}),
+        },
       });
     }
     if (data.status === "unauthenticated") usage = { ...account, status: "unauthenticated" };

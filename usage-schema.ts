@@ -18,6 +18,7 @@ export const providerUsageSchema = z.discriminatedUnion("status", [
     status: z.literal("ok"),
     accountEmail: z.nullable(nonemptyStringSchema),
     planLabel: z.nullable(nonemptyStringSchema),
+    remainingCredits: z.optional(z.number().check(z.nonnegative())),
     windows: z.array(usageWindowSchema),
   }),
   z.strictObject({ status: z.literal("not_installed") }),

@@ -70,6 +70,9 @@ function normalizedUsage(
         status: "ok",
         accountEmail: usage.accountEmail || null,
         planLabel: usage.planLabel || null,
+        ...(usage.remainingCredits !== undefined
+          ? { remainingCredits: usage.remainingCredits }
+          : {}),
         windows: usage.windows.map((window) => ({
           label: window.label,
           usedPercent: window.usedPercent,

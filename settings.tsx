@@ -15,6 +15,7 @@ import {
 import { cn } from "@/lib/utils";
 import type { providerUsageRpcContract, UsageRequest } from "./server.js";
 import {
+  formatCredits,
   displayUsagePercent,
   formatUsageValue,
   normalizeUsageDisplayMode,
@@ -336,6 +337,12 @@ function ProviderUsageBody({
           {usage.windows.map((window) => (
             <UsageWindowRow key={window.label} window={window} />
           ))}
+          {usage.remainingCredits !== undefined && (
+            <div className="flex justify-between text-xs">
+              <span>Credits</span>
+              <span className="tabular-nums">{formatCredits(usage.remainingCredits)}</span>
+            </div>
+          )}
         </div>
       );
     case "not_installed":
