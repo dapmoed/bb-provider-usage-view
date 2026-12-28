@@ -152,7 +152,7 @@ function resourceProvider(
             "This account’s session expired. Sign in again in the source plugin’s settings, then reload usage.",
         }
       : resource.providerId === minimaxProviderId
-        ? { signInHint: "Run `mcode login`, then refresh usage." }
+        ? { signInHint: "Run `mcode login --region global` for a Global account or `mcode login` for mainland China, then refresh usage." }
         : {}),
     id: `${pluginId}:${resource.id}`,
     accountLabel:
