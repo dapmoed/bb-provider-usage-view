@@ -1,3 +1,4 @@
+import { minimaxProviderId } from "./minimax-usage-source.js";
 import {
   normalizeUsageMeasurement,
   selectUsageResources,
@@ -150,7 +151,9 @@ function resourceProvider(
           expiredHint:
             "This account’s session expired. Sign in again in the source plugin’s settings, then reload usage.",
         }
-      : {}),
+      : resource.providerId === minimaxProviderId
+        ? { signInHint: "Run `mcode login`, then refresh usage." }
+        : {}),
     id: `${pluginId}:${resource.id}`,
     accountLabel:
       resource.scope.kind === "shared"
