@@ -98,3 +98,20 @@ test("reset labels distinguish missing, stale and upcoming times", (t) => {
   assert.equal(formatUsageReset("2030-01-01T10:27:00Z"), "Resets in 27 min");
   assert.equal(formatUsageReset("2030-01-01T11:30:00Z"), "Resets in 1 hr 30 min");
 });
+
+test("unknown provider plan IDs preserve the reported label, including object property names", () => {
+  for (const id of ["future-plan", "constructor", "toString", "__proto__"]) {
+    const snapshot = {
+      accountKey: null,
+      observedAt: 123,
+      usage: {
+        status: "ok",
+        accountEmail: null,
+        plan: { id, multiplier: null },
+        planLabel: "Provider plan",
+        windows: [weeklyWindow],
+      },
+    } satisfies UsageMeasurement;
+    assert.equal(normalizeUsageMeasurement(snapshot).usage.planLabel, "Provider plan", id);
+  }
+});
