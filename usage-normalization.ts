@@ -18,7 +18,7 @@ export function normalizeUsageMeasurement(
     edu: "Education",
   };
   const plan = usage.plan;
-  const planName = plan ? labels[plan.id] : undefined;
+  const planName = plan && Object.prototype.hasOwnProperty.call(labels, plan.id) ? labels[plan.id] : undefined;
   const windowLabels = {
     "five-hour": "Five-hour limit",
     daily: "Daily limit",
